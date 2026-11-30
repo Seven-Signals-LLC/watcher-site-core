@@ -14,7 +14,7 @@ Site layout it expects (paths relative to the site root):
 Usage:  python3 build.py --site /path/to/site
 Needs only the Python 3 standard library.
 """
-import argparse, datetime, html, json, pathlib, re, sys, time
+import argparse, datetime, html, json, pathlib, re, sys, time, urllib.parse
 
 CORE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(CORE))
@@ -149,6 +149,26 @@ def og_image_meta(site, url):
     return og, f'\n<meta name="twitter:image" content="{img}">'
 
 
+def tagged_checkout(site, url):
+    """Add UTM tags to a Stripe payment link so each checkout records which site it came from.
+    Stripe saves utm_source, utm_medium, utm_campaign, utm_content and utm_term on the checkout.
+    Tags come from pricing.checkout_utm; utm_source defaults to the site's domain name
+    (garagewatcher.com -> "garagewatcher"). A link that already has utm_source is left alone,
+    and "checkout_utm": false turns tagging off."""
+    tags = site["pricing"].get("checkout_utm")
+    parts = urllib.parse.urlsplit(url)
+    if not tags or parts.hostname != "buy.stripe.com":
+        return url
+    query = urllib.parse.parse_qsl(parts.query)
+    if any(k == "utm_source" for k, _ in query):
+        return url
+    host = urllib.parse.urlsplit(site.get("site_url", "")).hostname or ""
+    source = (host[4:] if host.startswith("www.") else host).split(".")[0]
+    tags = {"utm_source": source, **tags}
+    query += [(k, str(v)) for k, v in tags.items() if v]
+    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
+
+
 def legal_href(site, word, default):
     for link in site["footer"].get("legal", DEFAULT_LEGAL):
         if word in link["label"]:
@@ -163,7 +183,7 @@ def section_context(site):
            "report_href": href_for(site, {"key": "report", "href": "/industry-report/"}),
            "privacy_href": legal_href(site, "Privacy", "/privacy-policy/"),
            "terms_href": legal_href(site, "Terms", "/terms/")}
-    checkout = pricing.get("checkout_url") or "/contact/?plan=subscription"
+    checkout = html.escape(tagged_checkout(site, pricing.get("checkout_url") or "/contact/?plan=subscription"))
     ctx.update({
         "plan_name": pricing["plan_name"], "price": pricing["price"], "price_note": pricing["price_note"],
         "checkout_url": checkout, "checkout_rel": rel_for(checkout), "checkout_label": pricing["checkout_label"],
