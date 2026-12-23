@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `defaults.json`: the pricing list no longer promises a fixed schedule: "All seven signals, refreshed regularly" and "A prioritized plan, updated regularly" (previously weekly and monthly). Sites pick it up when they move to the next core version; live sites already set the same wording in their own `site.json`.
 - `family.json`: DentalWatcher (dentalwatcher.com) replaces MediusWatcher (mediuswatcher.com), which it succeeds, in the Watcher family footer list. Other sites pick it up when they move to the next core version; a site never lists itself.
 - Stripe checkout tags: the **Subscribe** button's Stripe payment link now carries `?utm_source=<site>&utm_medium=pricing` (for example `utm_source=garagewatcher`), so every checkout in Stripe records which Watcher site it came from. Set by `pricing.checkout_utm` in `defaults.json`; a site can override the tags or set `"checkout_utm": false`. Links that aren't `buy.stripe.com`, or already have `utm_source`, are unchanged. Sites built on the new core change only in that one link (ignoring `?v=` stamps). Test site: GarageWatcher.
 - Use cases: new `templates/use-cases.example.json` as the starting point for a site's `content/use-cases.json`, replacing "start from FencePostWatcher's file" in `docs/use-cases.md`. It keeps FencePostWatcher's words as a worked example with example visuals only; real-data visuals and the proof strip are kept as `_real_visuals` and `_proof` shapes with null numbers, so no Watcher figures enter this public repo. No build change.
